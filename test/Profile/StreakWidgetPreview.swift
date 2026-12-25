@@ -57,63 +57,131 @@ struct StreakWidgetTutorial: View {
     }
 }
 
-/// Live streak card shown on the You tab when the user taps “Add streak widget”.
+/// In-app twin of the Home Screen widget (medium size), shown on the You tab
+/// when the user taps “Add streak widget”. Keep visually in sync with
+/// `StreakWidget/DailyStreakWidget.swift`.
 struct DailyStreakWidgetCard: View {
     let streak: Int
     let completedToday: Bool
     let dayLabel: String
+    var lastCompleted: Date? = nil
+    var result: DailyResult? = nil
+
+    private var week: [DailyChallenge.WeekDay] {
+        DailyChallenge.week(streak: streak, lastCompleted: lastCompleted)
+    }
+
+    private var statusText: String {
+        if completedToday { return result.map { "Done · \($0.correct)/\($0.total)" } ?? "Done today" }
+        return streak > 0 ? "Keep it alive" : "Play today"
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label("Daily Streak", systemImage: "flame.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.9))
-                Spacer()
-                Text(dayLabel)
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.7))
-            }
+        HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 5) {
+                    Image(systemName: "soccerball").font(.system(size: 11, weight: .bold))
+                    Text("FTMP DAILY")
+                        .font(.system(size: 11, weight: .heavy, design: .rounded))
+                        .kerning(0.6)
+                }
+                .foregroundStyle(.white.opacity(0.8))
 
-            Text("\(streak)")
-                .font(.system(size: 56, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
+                Spacer(minLength: 2)
 
-            Text(streak == 1 ? "day" : "days")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.85))
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text("\(streak)")
+                        .font(.system(size: 52, weight: .heavy, design: .rounded))
+                        .foregroundStyle(.white)
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(1)
+                    Image(systemName: "flame.fill")
+                        .font(.system(size: 22, weight: .bold))
+                        .foregroundStyle(streak > 0 ? DailyBrand.flame : .white.opacity(0.35))
+                }
+                Text("day streak")
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.8))
+                    .padding(.top, -2)
 
-            Spacer(minLength: 0)
+                Spacer(minLength: 4)
 
-            Text(completedToday ? "Done for today" : "Play today’s challenge")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.85))
+                HStack(spacing: 4) {
+                    Image(systemName: completedToday ? "checkmark.circle.fill" : "play.fill")
+                        .font(.system(size: 10, weight: .bold))
+                    Text(statusText)
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .lineLimit(1)
+                }
+                .foregroundStyle(completedToday ? .white : DailyBrand.pitchBottom)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(Capsule().fill(.white.opacity(0.18)))
+                .background(Capsule().fill(completedToday ? AnyShapeStyle(.white.opacity(0.16)) : AnyShapeStyle(DailyBrand.flame)))
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("THIS WEEK")
+                    .font(.system(size: 10, weight: .heavy, design: .rounded))
+                    .kerning(0.6)
+                    .foregroundStyle(.white.opacity(0.6))
+                HStack(spacing: 0) {
+                    ForEach(week) { day in
+                        VStack(spacing: 3) {
+                            ZStack {
+                                Circle().fill(day.completed ? DailyBrand.flame : .white.opacity(0.14))
+                                if day.isToday && !day.completed {
+                                    Circle().strokeBorder(.white.opacity(0.9), lineWidth: 1.5)
+                                }
+                                if day.completed {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 8, weight: .heavy))
+                                        .foregroundStyle(.white)
+                                }
+                            }
+                            .frame(width: 18, height: 18)
+                            Text(day.letter)
+                                .font(.system(size: 9, weight: day.isToday ? .heavy : .semibold, design: .rounded))
+                                .foregroundStyle(.white.opacity(day.isToday ? 1 : 0.55))
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                if let result {
+                    HStack(spacing: 4) {
+                        DailyMarkTiles(marks: result.marks, total: result.total, size: 18)
+                        Text("\(result.correct)/\(result.total)")
+                            .font(.system(size: 13, weight: .heavy, design: .rounded))
+                            .foregroundStyle(.white)
+                            .padding(.leading, 4)
+                    }
+                } else {
+                    Text(completedToday ? "Back tomorrow for a new set" : "\(DailyChallenge.questionCount) questions waiting")
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.8))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.black.opacity(0.22)))
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, minHeight: 160, alignment: .leading)
+        .padding(16)
+        .frame(maxWidth: .infinity)
+        .frame(height: 158)
         .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(red: 0.12, green: 0.55, blue: 0.38),
-                            Color(red: 0.06, green: 0.28, blue: 0.42),
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+            ZStack {
+                DailyBrand.gradient
+                DailyPitchLines(opacity: 0.07)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .strokeBorder(.white.opacity(0.12), lineWidth: 1)
         )
-        .accessibilityElement(children: .combine)
+        .dynamicTypeSize(.medium)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("Daily streak \(streak) days. \(completedToday ? "Completed today" : "Not completed today").")
     }
 }

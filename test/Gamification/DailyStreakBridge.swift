@@ -12,6 +12,9 @@ enum DailyStreakBridge {
         static let updatedAt = "dailyStreakUpdatedAt"
         /// Start-of-day timestamp for the last completed Daily (widget derives "today").
         static let lastCompletedDay = "dailyLastCompletedDay"
+        /// Today's scored result as "1"/"0" per question, plus the day it belongs to.
+        static let resultMarks = "dailyResultMarks"
+        static let resultDay = "dailyResultDay"
     }
 
     private static var suite: UserDefaults? {
@@ -49,10 +52,19 @@ enum DailyStreakBridge {
         WidgetCenter.shared.reloadTimelines(ofKind: DailyStreakWidgetKind.id)
     }
 
+    /// Shares today's per-question marks with the widget (no answers, just right/wrong).
+    static func publishResult(marks: [Bool], day: Date = Date()) {
+        guard let suite else { return }
+        suite.set(marks.map { $0 ? "1" : "0" }.joined(), forKey: Key.resultMarks)
+        suite.set(Calendar.current.startOfDay(for: day).timeIntervalSince1970, forKey: Key.resultDay)
+        WidgetCenter.shared.reloadTimelines(ofKind: DailyStreakWidgetKind.id)
+    }
+
     /// Wipe App Group streak keys (Settings → Reset All Data).
     static func clear() {
         guard let suite else { return }
-        for key in [Key.streak, Key.completedToday, Key.dayLabel, Key.updatedAt, Key.lastCompletedDay] {
+        for key in [Key.streak, Key.completedToday, Key.dayLabel, Key.updatedAt, Key.lastCompletedDay,
+                    Key.resultMarks, Key.resultDay] {
             suite.removeObject(forKey: key)
         }
         WidgetCenter.shared.reloadTimelines(ofKind: DailyStreakWidgetKind.id)

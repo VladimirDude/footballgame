@@ -166,6 +166,7 @@ final class GameProgressStore: ObservableObject {
         unlockQueue.removeAll()
         pendingUnlock = nil
         persist()
+        DailyResultStore.clear(defaults: defaults)
         DailyStreakBridge.clear()
     }
 

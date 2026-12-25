@@ -17,6 +17,14 @@ struct ProfileView: View {
             ScrollView {
                 LazyVStack(spacing: DSSpacing.lg) {
                     levelHeader
+                    DailyHeroCard(
+                        streak: progress.progress.dailyStreak,
+                        completedToday: progress.dailyCompletedToday,
+                        lastCompleted: progress.progress.dailyLastCompleted,
+                        atRisk: progress.dailyStreakMissedOneDay,
+                        result: progress.dailyCompletedToday ? DailyResultStore.today() : nil,
+                        onPlay: { showDaily = true }
+                    )
                     if !entitlements.isSubscribed && !entitlements.progressionUnlocked {
                         proProgressCard
                     }
@@ -26,7 +34,9 @@ struct ProfileView: View {
                         DailyStreakWidgetCard(
                             streak: progress.progress.dailyStreak,
                             completedToday: progress.dailyCompletedToday,
-                            dayLabel: DailyChallenge.label()
+                            dayLabel: DailyChallenge.label(),
+                            lastCompleted: progress.progress.dailyLastCompleted,
+                            result: progress.dailyCompletedToday ? DailyResultStore.today() : nil
                         )
                         .transition(.asymmetric(
                             insertion: .opacity.combined(with: .scale(scale: 0.96, anchor: .top)),
@@ -133,33 +143,9 @@ struct ProfileView: View {
 
     // MARK: - Daily challenge
 
+    /// Streak tools that sit under the play section (the Daily itself is the hero up top).
     private var dailyCard: some View {
         VStack(spacing: DSSpacing.sm) {
-            Button { showDaily = true } label: {
-                HStack(spacing: DSSpacing.md) {
-                    ZStack {
-                        Circle().fill(DSColor.accent.opacity(0.15)).frame(width: 46, height: 46)
-                        Image(systemName: "calendar.badge.clock").font(.title3).foregroundStyle(DSColor.accent)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Daily Challenge").dsFont(.headline).foregroundStyle(DSColor.textPrimary)
-                        Text(progress.dailyCompletedToday
-                             ? "Done today · \(progress.progress.dailyStreak)-day streak"
-                             : "\(DailyChallenge.questionCount) questions · \(DailyChallenge.label())")
-                            .dsFont(.subheadline).foregroundStyle(DSColor.textSecondary)
-                    }
-                    Spacer(minLength: 0)
-                    Text(progress.dailyCompletedToday ? "Replay" : "Play")
-                        .dsFont(.subheadline).fontWeight(.bold)
-                        .foregroundStyle(DSColor.onAccent)
-                        .padding(.horizontal, DSSpacing.sm).padding(.vertical, DSSpacing.xxs)
-                        .background(Capsule().fill(DSColor.accent))
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            Divider().opacity(0.5)
             streakRepairRow
 
             Divider().opacity(0.5)

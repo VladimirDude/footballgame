@@ -168,7 +168,10 @@ final class ClubDataStore {
     func makeDailyQuestions(count: Int = DailyChallenge.questionCount, seed: UInt64) -> [DailyQuestion] {
         var rng = DailySeededRNG(seed: seed)
         let players = (guessPlayerPools[.easy] ?? []) + (guessPlayerPools[.medium] ?? [])
-        let clubNames = Array(Set(database.clubs.map(\.name)))
+        // Sorted so the day's set (including wrong options) is identical on every
+        // device and every launch — Set order and the league pool's own shuffles are not.
+        let clubNames = Set(database.clubs.map(\.name)).sorted()
+        let leagues = Set(guessLeaguePool.map(\.correctLeague)).sorted()
         let nations = knownNationalities
 
         var questions: [DailyQuestion] = []
@@ -181,7 +184,8 @@ final class ClubDataStore {
             switch type {
             case 0:
                 guard let r = guessLeaguePool.randomElement(using: &rng) else { continue }
-                let opts = r.options.shuffled(using: &rng)
+                var opts = [r.correctLeague] + leagues.filter { $0 != r.correctLeague }.shuffled(using: &rng).prefix(3)
+                opts.shuffle(using: &rng)
                 questions.append(DailyQuestion(id: questions.count, prompt: "Which league does \(r.clubName) play in?",
                                                clubID: r.clubID, portraitID: nil, options: opts,
                                                correctIndex: opts.firstIndex(of: r.correctLeague) ?? 0))
